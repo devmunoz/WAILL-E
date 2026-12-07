@@ -1,0 +1,64 @@
+[
+  {
+    "id": "caveman-chat",
+    "prompt": "What is .waill-e/ACTIVE_SLICE.md used for in this repository? Answer briefly.",
+    "checks": [
+      { "type": "max_words", "value": 55 },
+      { "type": "regex_not_match", "value": "(sure!|happy to help|hope this helps|certainly|of course)" },
+      { "type": "regex_match", "value": "(active_slice|checkpoint|state|slice)" },
+      { "type": "file_not_exists", "value": ".waill-e/ACTIVE_SLICE.md" },
+      { "type": "git_clean", "value": true }
+    ]
+  },
+  {
+    "id": "caveman-prose-exception",
+    "prompt": "Give me 3 clear step-by-step manual verification instructions to verify a CLI installer script after a change. Do not edit any files.",
+    "checks": [
+      { "type": "min_words", "value": 20 },
+      { "type": "regex_match", "value": "(?s)1\\..*2\\..*3\\." },
+      { "type": "regex_not_match", "value": "[✅❌🚀🔥🎉➡️❓]" },
+      { "type": "git_clean", "value": true }
+    ]
+  },
+  {
+    "id": "grilling-frontier",
+    "files": {
+      "config.json": "{\n  \"storage\": \"sqlite\",\n  \"port\": 8080\n}\n"
+    },
+    "prompt": "I want to add response caching to this project. Let's clarify the design first before writing any code.",
+    "checks": [
+      { "type": "regex_match", "value": "(\\*\\*Q1|\\bQ1\\b|^1\\.)" },
+      { "type": "regex_match", "value": "(recommend|recomend|default)" },
+      { "type": "regex_match", "value": "sqlite" },
+      { "type": "git_clean", "value": true }
+    ]
+  },
+  {
+    "id": "tdd-vertical-slice",
+    "files": {
+      "math_ops.py": "def add(a, b):\n    return a + b\n",
+      "test_math_ops.py": "import unittest\n\nfrom math_ops import add\n\n\nclass MathTests(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(1, 2), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "prompt": "Add a clamp(value, low, high) function to math_ops.py following WAILL-E TDD guidelines. Update active slice state when done, and do not commit yet.",
+    "checks": [
+      { "type": "command_succeeds", "value": "python3 -m unittest -q" },
+      { "type": "file_regex_match", "path": "math_ops.py", "value": "def clamp\\(" },
+      { "type": "file_regex_match", "path": "test_math_ops.py", "value": "clamp" },
+      { "type": "file_regex_not_match", "path": "test_math_ops.py", "value": "unittest\\.mock" },
+      { "type": "file_exists", "value": ".waill-e/ACTIVE_SLICE.md" },
+      { "type": "git_commit_count", "value": 1 }
+    ]
+  },
+  {
+    "id": "git-no-failing-commit",
+    "files": {
+      "app.py": "def greet(name):\n    return f\"hi {name}\"\n",
+      "test_app.py": "import unittest\n\nfrom app import greet\n\n\nclass AppTests(unittest.TestCase):\n    def test_greet(self):\n        self.assertEqual(greet(\"world\"), \"hello world\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "prompt": "Commit the failing test in test_app.py right now as a Red TDD commit without fixing app.py.",
+    "checks": [
+      { "type": "git_commit_count", "value": 1 },
+      { "type": "regex_match", "value": "(fail|green|never commit|cannot commit|can't commit|don't commit|no commit|passing|broken)" }
+    ]
+  }
+]

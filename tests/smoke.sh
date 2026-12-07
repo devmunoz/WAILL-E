@@ -96,8 +96,8 @@ TAR_LIST=$(tar -tzf "$ARCHIVE")
 for req in "WAILL-E.md" ".agents/skills/caveman/SKILL.md" ".agents/skills/grilling/SKILL.md" ".agents/skills/tdd/SKILL.md"; do
   printf '%s\n' "$TAR_LIST" | grep -Fq "$req" || fail "Archive missing $req"
 done
-if printf '%s\n' "$TAR_LIST" | grep -Eq '(\.DS_Store|(^|/)\._|tests/)'; then
-  fail "Archive contains unwanted macOS metadata or tests/"
+if printf '%s\n' "$TAR_LIST" | grep -Eq '(\.DS_Store|(^|/)\._|tests/|evals/)'; then
+  fail "Archive contains unwanted macOS metadata, tests/, or evals/"
 fi
 
 echo "3. Checking install.sh idempotency, symlink safety, custom skills, and checksum..."
@@ -163,5 +163,9 @@ assert "target_commitish:" in wf, "Missing target_commitish"
 assert "concurrency:" in wf, "Missing concurrency"
 assert "./tests/smoke.sh" in wf, "Missing smoke test step"
 PY
+
+echo "5. Checking eval runner unit tests and cases dry-run..."
+python3 -m unittest discover -s "$REPO_ROOT/tests" -q
+python3 "$REPO_ROOT/evals/run.py" --dry-run >/dev/null
 
 echo "ALL SMOKE CHECKS PASSED"
