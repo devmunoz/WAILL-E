@@ -30,6 +30,12 @@ KNOWN_CHECKS = {
 }
 
 
+def color(text, code):
+    if sys.stdout.isatty() and "NO_COLOR" not in os.environ:
+        return f"\033[{code}m{text}\033[0m"
+    return text
+
+
 def load_cases(cases_path, selected_ids):
     raw = json.loads(cases_path.read_text(encoding="utf-8"))
     if not isinstance(raw, list) or not raw:
@@ -190,7 +196,26 @@ def run_case(case, cmd, timeout):
             "duration_s": round(time.monotonic() - start, 2),
             "error": None,
             "checks": checks,
+            "_response": response,
         }
+
+
+def print_case_result(result, verbose):
+    tag = color("[PASS]", "32") if result["passed"] else color("[FAIL]", "31")
+    print(f"{tag} {result['id']} ({result['duration_s']}s)", flush=True)
+    if result["error"]:
+        print(f"  error: {result['error']}", flush=True)
+    for c in result["checks"]:
+        if verbose or not c["passed"]:
+            status = color("ok", "32") if c["passed"] else color("fail", "31")
+            print(f"  {status} {c['type']}: {c['detail']}", flush=True)
+    if verbose and result.get("_response"):
+        preview = result["_response"].strip()[:400]
+        lines = preview.splitlines()[:6]
+        if lines:
+            print(color("  response:", "2"), flush=True)
+            for line in lines:
+                print(color(f"    {line}", "2"), flush=True)
 
 
 def main():
@@ -201,6 +226,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--json", action="store_true", dest="json_output")
+    parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
 
     try:
@@ -221,7 +247,17 @@ def main():
         print("Error: --cmd (or WAILLE_EVAL_CMD) is required unless --dry-run is set", file=sys.stderr)
         return 2
 
-    results = [run_case(case, args.cmd, args.timeout) for case in cases]
+    results = []
+    total = len(cases)
+    for idx, case in enumerate(cases, 1):
+        if not args.json_output:
+            print(color(f"[{idx}/{total}] Running {case['id']}...", "2"), flush=True)
+        r = run_case(case, args.cmd, args.timeout)
+        if not args.json_output:
+            print_case_result(r, args.verbose)
+        r.pop("_response", None)
+        results.append(r)
+
     passed_count = sum(1 for r in results if r["passed"])
     report = {
         "passed": passed_count == len(results),
@@ -236,15 +272,7 @@ def main():
     if args.json_output:
         print(json.dumps(report, indent=2))
     else:
-        for r in results:
-            tag = "PASS" if r["passed"] else "FAIL"
-            print(f"[{tag}] {r['id']} ({r['duration_s']}s)")
-            if r["error"]:
-                print(f"  error: {r['error']}")
-            for c in r["checks"]:
-                if not c["passed"]:
-                    print(f"  failed {c['type']}: {c['detail']}")
-        print(f"{passed_count}/{len(results)} passed")
+        print(f"{passed_count}/{len(results)} passed", flush=True)
 
     return 0 if report["passed"] else 1
 

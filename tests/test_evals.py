@@ -164,6 +164,36 @@ class EvalRunnerTests(unittest.TestCase):
             self.assertFalse(report["passed"])
             self.assertIn("timeout", report["results"][0]["error"].lower())
 
+    def test_streaming_progress_and_verbose_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            agent = write_fake_agent(
+                tmp,
+                (
+                    "import sys\n"
+                    "_ = sys.stdin.read()\n"
+                    "print('ACTIVE_SLICE.md tracks slice checkpoints.')\n"
+                ),
+            )
+            cmd = f"{sys.executable} {agent}"
+
+            proc_normal = run_eval_cli("--case", "caveman-chat", "--cmd", cmd)
+            self.assertEqual(proc_normal.returncode, 0, msg=proc_normal.stdout + proc_normal.stderr)
+            self.assertIn("[1/1] Running caveman-chat...", proc_normal.stdout)
+            self.assertIn("[PASS] caveman-chat", proc_normal.stdout)
+            self.assertIn("1/1 passed", proc_normal.stdout)
+            self.assertNotIn("file_not_exists", proc_normal.stdout)
+
+            proc_verbose = run_eval_cli("--case", "caveman-chat", "--cmd", cmd, "--verbose")
+            self.assertEqual(proc_verbose.returncode, 0, msg=proc_verbose.stdout + proc_verbose.stderr)
+            self.assertIn("max_words", proc_verbose.stdout)
+            self.assertIn("file_not_exists", proc_verbose.stdout)
+            self.assertIn("ACTIVE_SLICE.md tracks slice checkpoints.", proc_verbose.stdout)
+
+            proc_json = run_eval_cli("--case", "caveman-chat", "--cmd", cmd, "--json", "--verbose")
+            self.assertEqual(proc_json.returncode, 0, msg=proc_json.stdout + proc_json.stderr)
+            report = json.loads(proc_json.stdout)
+            self.assertTrue(report["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()
