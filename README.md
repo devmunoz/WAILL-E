@@ -81,6 +81,13 @@ Run the deterministic smoke suite:
 ./tests/smoke.sh
 ```
 
+Validate or run the Layer 2 behavioral evals against any agent CLI:
+
+```bash
+python3 evals/run.py --dry-run
+python3 evals/run.py -v --cmd 'agy -p {prompt} --mode accept-edits --sandbox'
+```
+
 Build `dist/waill-e-package.tar.gz` and `dist/waill-e-package.tar.gz.sha256` locally:
 
 ```bash
